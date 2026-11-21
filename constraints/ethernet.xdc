@@ -1,0 +1,1 @@
+create_clock -period 6.4 -name sys_clk [get_ports rx_core_clk]

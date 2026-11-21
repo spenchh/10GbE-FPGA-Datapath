@@ -23,35 +23,13 @@ localparam int FRAME_BYTES = $bits(frame) / BYTE;
 
 logic [$clog2(1522)-1:0] counter;
 
-always_comb begin
-
-end
 
 always_ff @(posedge i_clk) begin
     if (!i_rst_n) begin
         counter <= 0;
         state   <= DST_ADDR;
     end else begin
-        counter <= counter + 1;
-        frame.state <= i_packet[7:0];
-        i_packet << '7;
-        case (state)
-            DST_ADDR : begin
-                state <= (counter == 5) ? SRC_ADDR : DST_ADDR;
-            end
-
-            SRC_ADDR : begin
-                state <= (counter == 11) ? LEN_TYPE : SRC_ADDR;
-            end
-
-            LEN_TYPE : begin
-                state <= (counter == 13) ? DATA : LEN_TYPE;
-            end
-
-            // Draw state machine 
-
-
-        endcase
+        
     end
 end
 
