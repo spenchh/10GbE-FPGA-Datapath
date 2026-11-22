@@ -55,7 +55,7 @@ logic [$clog2(ENTRIES + 1) - 1:0] counter; // Need extra bit for 256
 
 // —— Write Procedural Block ——
 always_ff @(posedge rx_core_clk) begin
-    if (!RSTRAM) begin
+    if (!rx_rst_n) begin
         WRADDR   <= '0;
         counter  <=  0;
     end else begin
@@ -102,7 +102,7 @@ always_comb begin
 end
 
 always_ff @(posedge rx_core_clk) begin
-    if (!RSTRAM) begin
+    if (!rx_rst_n) begin
         RDADDR      <= '0;
         DOUT        <= '0;
         read_word   <= '0;
@@ -130,7 +130,7 @@ end
 
 // —— Control: Capture | Inspect Procedural Block ——
 always_comb begin
-    if (!RSTRAM) begin
+    if (!rx_rst_n) begin
         WREN = 0;
         RDEN = 0;
     end else begin
