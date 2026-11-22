@@ -149,7 +149,7 @@ always_comb begin
 end
 
 always_ff @(posedge rx_core_clk) begin
-    if (!RSTRAM) begin
+    if (!rx_rst_n) begin
         control <= CAPTURE; // Default Capture to overwrite into bram
     end else begin
         if (control == CAPTURE && rx_axis_tlast & !rx_axis_tuser) // after last packet comes and user is deasserted, switch to read
