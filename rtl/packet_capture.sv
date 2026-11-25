@@ -5,20 +5,20 @@ import ethernet_pkg::*;     // wildcard import ethernet_pkg
 
 module packet_capture(
     // 156.25 MHz for 64-bit 10G
-    input logic                       rx_core_clk,    // Clock controls RXAXI, bram - RDCLK, bram - WRCLK
-    input logic                       rx_rst_n,
-//  input logic                       RDCLK,          // Port A
-//  input logic                       WRCLK,          // Port B
+    input logic                        rx_core_clk,    // Clock controls RXAXI, bram - RDCLK, bram - WRCLK
+    input logic                        rx_rst_n,
+//  input logic                        RDCLK,          // Port A
+//  input logic                        WRCLK,          // Port B
 
-    input logic [DATAWIDTH-1:0]       rx_axis_tdata,  // AXI4-Stream Data
-    input logic [BYTE     -1:0]       rx_axis_tkeep,  // AXI4-Stream Data control
-    input logic                       rx_axis_tvalid, // AXI4-Stream Data valid
-    input logic                       rx_axis_tuser,  // AXI4-Stream Sideband interface
-    input logic                       rx_axis_tlast,  // AXI4-Stream End of packet signal
+    input logic [DATA_WIDTH-1:0]       rx_axis_tdata,  // AXI4-Stream Data
+    input logic [BYTE     -1:0]        rx_axis_tkeep,  // AXI4-Stream Data control
+    input logic                        rx_axis_tvalid, // AXI4-Stream Data valid
+    input logic                        rx_axis_tuser,  // AXI4-Stream Sideband interface
+    input logic                        rx_axis_tlast,  // AXI4-Stream End of packet signal
 
-    output logic [DATAWIDTH+BYTE-1:0] DOUT,
-    output logic                      parse_valid    // for ethernet parse module
-
+    output logic [DATA_WIDTH+BYTE-1:0] DOUT,
+    output logic                       parse_valid,    // for ethernet parse module
+    output logic                       frame_end
 );
 
 // ====================================
@@ -27,7 +27,7 @@ module packet_capture(
 
 
 // —— SDP BRAM (RAMB36E2)  256 • 72 ——
-logic [DATAWIDTH+BYTE-1 :0] BRAM [ENTRIES-1:0]; // 64 Data bits + 8 validity bids
+logic [DATA_WIDTH+BYTE-1 :0] BRAM [ENTRIES-1:0]; // 64 Data bits + 8 validity bids
 logic                       RDEN;               // Port A Enable (active-High)
 logic                       WREN;               // Port B Enable (active-High)
 //logic                     REGCEA;             // Register enable (active-High) - optional
@@ -37,7 +37,7 @@ logic                       RSTRAM;             // Forces data output latches to
 //logic [35               :0] SRVAL_B;
 logic [$clog2(ENTRIES)-1:0] WRADDR;             // Write pointer
 logic [$clog2(ENTRIES)-1:0] RDADDR;             // Read  pointer
-logic [DATAWIDTH-1      :0] DIN;        
+logic [DATA_WIDTH-1      :0] DIN;        
 logic [BYTE-1           :0] DINP;               // DIN Parity
 //logic [BYTE-1           :0] DOUTP;              // DOUT Parity
 //logic                       RDADDREN;           // Low = Hold, High = set
@@ -86,11 +86,11 @@ end
 // —— Read Procedural Block ——
 
 /* Send to parsing module
-logic [DATAWIDTH     -1:0] dout_comb;    // dout of comb
+logic [DATA_WIDTH     -1:0] dout_comb;    // dout of comb
 logic                      read_valid;
 
 
-logic [DATAWIDTH+BYTE-1:0] read_word;    // BRAM word we're currently iterating through
+logic [DATA_WIDTH+BYTE-1:0] read_word;    // BRAM word we're currently iterating through
 int i;                                   // 2 state, 32 bit
 int rx_index;                            // index through DIN bits
 
@@ -152,8 +152,10 @@ end
 
 always_ff @(posedge rx_core_clk) begin
     if (!rx_rst_n) begin
-        control <= CAPTURE; // Default Capture to overwrite into bram
+        control   <= CAPTURE; // Default Capture to overwrite into bram
+        frame_end <= 0;
     end else begin
+        frame_end <= 0;
         if (control == CAPTURE && 
             rx_axis_tvalid     && 
             rx_axis_tlast      && 
@@ -168,8 +170,10 @@ always_ff @(posedge rx_core_clk) begin
                 control <= INSPECT;
 
             // if inspect has read all the memory, switch to capture
-            if (control == INSPECT && RDADDR == counter - 1) 
-                control <= CAPTURE;
+            if (control == INSPECT && RDADDR == counter - 1) begin
+                control   <= CAPTURE;
+                frame_end <= 1'b1;
+            end
         end
     end
 end

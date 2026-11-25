@@ -1,7 +1,7 @@
 package ethernet_pkg;
 
 localparam int BYTE      = 8;
-localparam int DATAWIDTH = 64;
+localparam int DATA_WIDTH = 64;
 localparam int ENTRIES   = 256;
 
 typedef enum logic {CAPTURE, INSPECT} packet_control_t;

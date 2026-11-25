@@ -2,8 +2,9 @@ import ethernet_pkg::*;
 module ethernet_parser(
     input i_clk,
     input i_rst_n,
-    input [DATA_WIDTH-1:0] i_packet,
-    input                  i_parse_valid
+    input [DATA_WIDTH+BYTE-1:0] i_packet,
+    input                       i_parse_valid,
+    input                       i_frame_end
 );
 
 typedef struct packed {
