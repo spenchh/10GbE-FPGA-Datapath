@@ -1,6 +1,6 @@
-// =====================================================
+//======================================================
 //  Captures packets from Rx MAC outputs into SDP BRAM
-// =====================================================
+//======================================================
 import ethernet_pkg::*;     // wildcard import ethernet_pkg
 
 module packet_capture(
@@ -21,13 +21,13 @@ module packet_capture(
     output logic                       frame_end
 );
 
-// ====================================
+//====================================
 // untethical to make these all caps
-// ====================================
+//====================================
 
 
 // —— SDP BRAM (RAMB36E2)  256 • 72 ——
-logic [DATA_WIDTH+BYTE-1 :0] BRAM [ENTRIES-1:0]; // 64 Data bits + 8 validity bids
+logic [DATA_WIDTH+BYTE-1:0] BRAM [ENTRIES-1:0]; // 64 Data bits + 8 validity bids
 logic                       RDEN;               // Port A Enable (active-High)
 logic                       WREN;               // Port B Enable (active-High)
 //logic                     REGCEA;             // Register enable (active-High) - optional
@@ -37,7 +37,7 @@ logic                       RSTRAM;             // Forces data output latches to
 //logic [35               :0] SRVAL_B;
 logic [$clog2(ENTRIES)-1:0] WRADDR;             // Write pointer
 logic [$clog2(ENTRIES)-1:0] RDADDR;             // Read  pointer
-logic [DATA_WIDTH-1      :0] DIN;        
+logic [DATA_WIDTH-1     :0] DIN;        
 logic [BYTE-1           :0] DINP;               // DIN Parity
 //logic [BYTE-1           :0] DOUTP;              // DOUT Parity
 //logic                       RDADDREN;           // Low = Hold, High = set
@@ -55,7 +55,7 @@ logic [$clog2(ENTRIES + 1) - 1:0] counter; // Need extra bit for 256
 
 // —— Write Procedural Block ——
 always_ff @(posedge rx_core_clk) begin
-    if (!rx_rst_n) begin
+    if (RSTRAM) begin
         WRADDR   <= '0;
         counter  <= '0;
     end else begin
@@ -109,7 +109,7 @@ ends
 */
 
 always_ff @(posedge rx_core_clk) begin
-    if (!rx_rst_n) begin
+    if (RSTRAM) begin
         RDADDR      <= '0;
         DOUT        <= '0;
         parse_valid <=  0;
@@ -132,7 +132,7 @@ end
 
 // —— Control: Capture | Inspect Procedural Block ——
 always_comb begin
-    if (!rx_rst_n) begin
+    if (RSTRAM) begin
         WREN = 0;
         RDEN = 0;
     end else begin
@@ -151,7 +151,7 @@ always_comb begin
 end
 
 always_ff @(posedge rx_core_clk) begin
-    if (!rx_rst_n) begin
+    if (RSTRAM) begin
         control   <= CAPTURE; // Default Capture to overwrite into bram
         frame_end <= 0;
     end else begin

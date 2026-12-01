@@ -22,7 +22,7 @@ packet_capture i1(.*,
                   );
 ethernet_parser i2(.*, 
                    .i_packet(w_packet), 
-                   .i_parse_valid(w_pvalid)
+                   .i_parse_valid(w_pvalid),
                    .i_frame_end(w_frame_end));
                 
 endmodule
