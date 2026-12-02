@@ -49,33 +49,46 @@ initial begin
         @(posedge clk); 
     end
 
-    rstn   <= '0;
+    rstn   <= 1'b1;
     tvalid <= '1;
     tdata  <= '1;
+
+    @(posedge clk);
+
     
 
 end
 
 // — Checks —
 always @(posedge clk) begin
-    // — === : Case Equality —
+    // — Reset Checks —
     if (!rstn && $past(!rstn)) begin // Check reset values after a previous rising edge with reset asserted
-        assert (dut.WRADDR === '0) else $error("WRADDR reset mismatch %0d", dut.WRADDR);
-        assert (dut.counter === '0) else $error("counter reset mismatch %0d", dut.counter);
-        assert (dut.RDADDR === '0) else $error("RDADDR reset mismatch %0d", dut.RDADDR);
-        assert (dut.WREN === '0) else $error("WREN reset mismatch %0d", dut.WREN);
-        assert (dut.RDEN === '0) else $error("RDEN reset mismatch %0d", dut.RDEN);
-        assert (dut.control === CAPTURE) else $error("control reset mismatch: got %s (%0d)", dut.control.name(), dut.control)
-        assert (dout === '0) else $error("DOUT reset mismatch %0d", dout);
-        assert (pvalid === '0) else $error ("parse valid signal reset mismatch %0d", pvalid);
-        assert (fend === '0) else $error ("frame end signal reset mismatch %0d", fend);
+        assert (dut.WRADDR  === '0)      else $error("WRADDR reset mismatch %0d", dut.WRADDR);
+        assert (dut.counter === '0)      else $error("counter reset mismatch %0d", dut.counter);
+        assert (dut.RDADDR  === '0)      else $error("RDADDR reset mismatch %0d", dut.RDADDR);
+        assert (dut.WREN    === '0)      else $error("WREN reset mismatch %0b", dut.WREN);
+        assert (dut.RDEN    === '0)      else $error("RDEN reset mismatch %0b", dut.RDEN);
+        assert (dut.control === CAPTURE) else $error("control reset mismatch: got %s (%0d)", dut.control.name(), dut.control);
+        assert (dout        === '0)      else $error("DOUT reset mismatch %0d", dout);
+        assert (pvalid      === '0)      else $error ("parse valid signal reset mismatch %0d", pvalid);
+        assert (fend        === '0)      else $error ("frame end signal reset mismatch %0d", fend);
+    end else if (rstn) begin
+        // — Checks for valid signals during CAPTURE —
+        if (dut.control === CAPTURE || $past(dut.control === CAPTURE && tvalid && tlast && tuser)) begin
+            assert (dut.WREN === '1) else $error ("write enable capture mismatch %0b", WREN);
+            assert (dut.RDEN === '0) else $error ("read enable capture mismatch %0b", RDEN);
+        end 
+        // — Checks for valid signals during INSPECT —
+        if (dut.control === INSPECT) begin
+            assert (dut.WREN === '0) else $error ("write enable inspect mismatch %0b", WREN);
+            assert (dut.RDEN === '1) else $error ("read enable inspect mismatch %0b", RDEN);
+        end
     end
-
 end
 
 /*
 What to check
-• Reset checks
+• Reset checks (done)
 • Check if data writes to BRAM
 • control != INSPECT when control == CAPTURE
 • Check if INSPECT reads from BRAM

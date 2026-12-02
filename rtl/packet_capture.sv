@@ -150,6 +150,7 @@ always_comb begin
     end
 end
 
+// switches between control & capture
 always_ff @(posedge rx_core_clk) begin
     if (RSTRAM) begin
         control   <= CAPTURE; // Default Capture to overwrite into bram
@@ -174,12 +175,8 @@ always_ff @(posedge rx_core_clk) begin
                 control   <= CAPTURE;
                 frame_end <= 1'b1;
             end
-        end
+        endx`
     end
 end
 
 endmodule
-
-
-// TODO
-// Read and write simultaneously at the same time
