@@ -38,6 +38,41 @@ end
 
 // — Stimulus —
 initial begin
+    // Initialize reset
+    rstn   = '0;
+    tdata  = '0;
+    tkeep  = '0;
+    tvalid = '0;
+    tuser  = '0;
+    tlast  = '0;
+
+    repeat (2)
+        @(posedge clk);
+    
+    // Release reset
+    @(negedge clk);
+    rstn = '1;
+
+    // Beat 1 w/out tvalid
+    @(negedge clk);
+    tdata = 64'h0706_0504_0302_0100;
+    tkeep =  8'hFF;
+    tlast =  1'b0;
+
+    // Beat 2, assert tvalid
+    @(negedge clk);
+    tvalid = '1;
+    tdata  = 64'h0F0E_0D0C_0B0A_0908;
+    tkeep  =  8'hFF;
+    tlast  =  1'b0;
+
+    // Beat 3
+    @(negedge clk);
+    tdata = 64'hDEAD_BEEF_AA12_1110;
+    tkeep =  8'h07;
+    tlast =  1'b0;
+
+
     
 /*
 What to check
@@ -51,21 +86,34 @@ What to check
 • parse_valid goes high when all of BRAM is read
 
 */
+end
+// — Checks —
+initial begin
+    @(posedge clk);
+    repeat (4) begin
+        @(posedge clk);
+        assert (dut.WRADDR  === '0 && dut.RDADDR === '0) else $error ("BRAM pointers should be 0 %0b %0b", dut.WRADDR, dut.RDADDR);
+        assert (dut.control === CAPTURE)                 else $error ("Control should be capture");
+    end
+    @(posedge clk);
+    assert (dut.BRAM[0] === {64'h0F0E_0D0C_0B0A_0908, 8'hFF}) else $error ("Bram should contain %h %h", 64'h0F0E_0D0C_0B0A_0908, 8'hFF);
     
-
+    @(posedge clk);
+    assert (dut.WRADDR  === 8'd2)                             else $error ("Write pointer should have incremented to 1 %0b", dut.WRADDR);
+    assert (dut.BRAM[1] === {64'hDEAD_BEEF_AA12_1110, 8'h07}) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA12_1110, 8'h07);
 end
 
-// — Checks —
+// — Basic Checks —
 always @(posedge clk) begin
     // — Reset Checks —
     if (!rstn && $past(!rstn)) begin // Check reset values after a previous rising edge with reset asserted
-        assert (dut.WRADDR  === '0)      else $error("WRADDR reset mismatch %0d", dut.WRADDR);
-        assert (dut.counter === '0)      else $error("counter reset mismatch %0d", dut.counter);
-        assert (dut.RDADDR  === '0)      else $error("RDADDR reset mismatch %0d", dut.RDADDR);
-        assert (dut.WREN    === '0)      else $error("WREN reset mismatch %0b", dut.WREN);
-        assert (dut.RDEN    === '0)      else $error("RDEN reset mismatch %0b", dut.RDEN);
-        assert (dut.control === CAPTURE) else $error("control reset mismatch: got %s (%0d)", dut.control.name(), dut.control);
-        assert (dout        === '0)      else $error("DOUT reset mismatch %0d", dout);
+        assert (dut.WRADDR  === '0)      else $error ("WRADDR reset mismatch %0d", dut.WRADDR);
+        assert (dut.counter === '0)      else $error ("counter reset mismatch %0d", dut.counter);
+        assert (dut.RDADDR  === '0)      else $error ("RDADDR reset mismatch %0d", dut.RDADDR);
+        assert (dut.WREN    === '0)      else $error ("WREN reset mismatch %0b", dut.WREN);
+        assert (dut.RDEN    === '0)      else $error ("RDEN reset mismatch %0b", dut.RDEN);
+        assert (dut.control === CAPTURE) else $error ("control reset mismatch: got %s (%0d)", dut.control.name(), dut.control);
+        assert (dout        === '0)      else $error ("DOUT reset mismatch %0d", dout);
         assert (pvalid      === '0)      else $error ("parse valid signal reset mismatch %0d", pvalid);
         assert (fend        === '0)      else $error ("frame end signal reset mismatch %0d", fend);
     end else if (rstn) begin
