@@ -54,7 +54,19 @@ initial begin
     tdata  <= '1;
 
     @(posedge clk);
-
+            
+/*
+What to check
+• Reset checks (done)
+• Check if data writes to BRAM
+• control != INSPECT when control == CAPTURE
+• Check if INSPECT reads from BRAM
+• Check if it overrides packet if frame is invalid
+• Doesn't write while tvalid is low 
+• counter and WRADDR reset properly when frame has been read
+• parse_valid goes high when all of BRAM is read
+• 
+*/
     
 
 end
@@ -75,27 +87,57 @@ always @(posedge clk) begin
     end else if (rstn) begin
         // — Checks for valid signals during CAPTURE —
         if (dut.control === CAPTURE || $past(dut.control === CAPTURE && tvalid && tlast && tuser)) begin
-            assert (dut.WREN === '1) else $error ("write enable capture mismatch %0b", WREN);
-            assert (dut.RDEN === '0) else $error ("read enable capture mismatch %0b", RDEN);
-        end 
+            assert (dut.control === CAPTURE) else $error ("Bad frame caused control to leave CAPTURE");
+            assert (dut.WREN    === '1)      else $error ("write enable capture mismatch %0b", dut.WREN);
+            assert (dut.RDEN    === '0)      else $error ("read enable capture mismatch %0b", dut.RDEN);
+            if ($past(dut.control === CAPTURE))
+                assert (fend    === '0)      else $error ("Frame end signal shouldn't activate during capture %0d", fend);
+        end
+        
+        if ($past(dut.control === INSPECT && dut.RDADDR === dut.counter - 1)) begin
+            assert (dut.control === CAPTURE) else $error ("Control didn't switch to CAPTURE after reading frames");
+            assert (dut.WREN    === '1)      else $error ("write enable capture mismatch %0b", dut.WREN);
+            assert (dut.RDEN    === '0)      else $error ("read enable capture mismatch %0b", dut.RDEN);
+            assert (fend        === '1)      else $error ("Frame end signal didn't activate after reading frames %0d", fend);
+        end
+        
         // — Checks for valid signals during INSPECT —
-        if (dut.control === INSPECT) begin
-            assert (dut.WREN === '0) else $error ("write enable inspect mismatch %0b", WREN);
-            assert (dut.RDEN === '1) else $error ("read enable inspect mismatch %0b", RDEN);
+        if (dut.control === INSPECT || $past(dut.control === CAPTURE && tvalid && tlast && !tuser)) begin
+            assert (dut.control === INSPECT) else $error ("Control didn't switch to INSPECT after capturing frames");
+            assert (dut.WREN    === '0)      else $error ("write enable inspect mismatch %0b", dut.WREN);
+            assert (dut.RDEN    === '1)      else $error ("read enable inspect mismatch %0b", dut.RDEN);
+            assert (fend        === '0)      else $error ("Frame end signal shouldn't activate while reading frames %0d", fend);
+        end
+
+        // — BRAM Read Logic —
+        if ($past(dut.RDEN && dut.control === INSPECT)) begin
+            assert (dut.parse_valid === '1)                          else $error ("Parse valid should be high while reading %0d", dut.parse_valid);
+            assert (dut.DOUT        === $past(dut.BRAM[dut.RDADDR])) else $error ("DOUT is reading from the wrong address %h %0d", dut.DOUT, dut.RDADDR);
+            
+            if ($past(dut.RDADDR === dut.counter - 1)) 
+                assert (dut.RDADDR === '0)                       else $error ("Read pointer should reset after finished reading from BRAM %0d", dut.RDADDR);
+            else 
+                assert (dut.RDADDR === $past(dut.RDADDR + 1'b1)) else $error ("Read point should be incrementing after every successfull read %0d", dut.RDADDR);
+        end else 
+            assert (dut.parse_valid === '0)                      else $error ("Parse valid should be low while not reading %0d", dut.parse_valid);
+                     
+        // — BRAM Write Logic —
+        if ($past(tvalid)) begin
+            if ($past(dut.control === CAPTURE && tlast && tuser)) begin
+                assert (dut.counter === '0) else $error ("Counter should reset after last valid frame");
+                assert (dut.WRADDR  === '0) else $error ("Write pointer should reset after last valid frame");
+            end else begin
+                if ($past(dut.WREN && dut.control == CAPTURE)) begin
+                    assert (dut.BRAM[$past(dut.WRADDR)] === $past({dut.DIN, dut.DINP})) else $error ("Wrong data stored in BRAM %h %h %0d", dut.DIN, dut.DINP, dut.WRADDR);
+                    assert (dut.counter                 === $past(dut.counter + 1'b1))  else $error ("Counter didn't update %0d", dut.counter);
+                    assert (dut.WRADDR                  === $past(dut.WRADDR  + 1'b1))  else $error ("Write pointer didn't increment %0d", dut.WRADDR);
+                end
+            end
+        end
+        if ($past(dut.control == INSPECT && dut.RDADDR == dut.counter - 1)) begin
+            assert (dut.counter === '0) else $error ("Counter should reset after Read has finished %0d", dut.counter);
+            assert (dut.WRADDR  === '0) else $error ("Write pointer should reset after read is finished %0d", dut.WRADDR);
         end
     end
 end
-
-/*
-What to check
-• Reset checks (done)
-• Check if data writes to BRAM
-• control != INSPECT when control == CAPTURE
-• Check if INSPECT reads from BRAM
-• Check if it overrides packet if frame is invalid
-• Doesn't write while tvalid is low 
-• counter and WRADDR reset properly when frame has been read
-• parse_valid goes high when all of BRAM is read
-• 
-*/
 endmodule

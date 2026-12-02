@@ -124,8 +124,6 @@ always_ff @(posedge rx_core_clk) begin
 
             DOUT        <= BRAM[RDADDR];
             parse_valid <= 1'b1;
-            
-
         end
     end
 end
@@ -175,7 +173,7 @@ always_ff @(posedge rx_core_clk) begin
                 control   <= CAPTURE;
                 frame_end <= 1'b1;
             end
-        endx`
+        end
     end
 end
 
