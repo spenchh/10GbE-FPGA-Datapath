@@ -38,23 +38,7 @@ end
 
 // — Stimulus —
 initial begin
-    rstn   = '0;
-    tdata  = '0;
-    tkeep  = '0;
-    tvalid = '0;
-    tuser  = '0;
-    tlast  = '0;
-
-    repeat (2) begin
-        @(posedge clk); 
-    end
-
-    rstn   <= 1'b1;
-    tvalid <= '1;
-    tdata  <= '1;
-
-    @(posedge clk);
-            
+    
 /*
 What to check
 • Reset checks (done)
@@ -65,7 +49,7 @@ What to check
 • Doesn't write while tvalid is low 
 • counter and WRADDR reset properly when frame has been read
 • parse_valid goes high when all of BRAM is read
-• 
+
 */
     
 
