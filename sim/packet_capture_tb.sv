@@ -71,6 +71,18 @@ initial begin
     tdata = 64'hDEAD_BEEF_AA12_1110;
     tkeep =  8'h07;
     tlast =  1'b0;
+    
+    // Beat 4
+    @(negedge clk);
+    tdata  = 64'hDEAD_BEEF_AA1A_1918;
+    tkeep  =  8'h07;
+    tvalid =  1'b1;
+    tlast  =  1'b1;
+
+    @(negedge clk);
+    tvalid = 1'b0;
+    tlast  = 1'b0;
+
 
 
     
@@ -87,6 +99,7 @@ What to check
 
 */
 end
+
 // — Checks —
 initial begin
     @(posedge clk);
@@ -99,8 +112,16 @@ initial begin
     assert (dut.BRAM[0] === {64'h0F0E_0D0C_0B0A_0908, 8'hFF}) else $error ("Bram should contain %h %h", 64'h0F0E_0D0C_0B0A_0908, 8'hFF);
     
     @(posedge clk);
-    assert (dut.WRADDR  === 8'd2)                             else $error ("Write pointer should have incremented to 1 %0b", dut.WRADDR);
+    assert (dut.WRADDR  === 8'd1)                             else $error ("Write pointer should have incremented to 1 %0b", dut.WRADDR);
     assert (dut.BRAM[1] === {64'hDEAD_BEEF_AA12_1110, 8'h07}) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA12_1110, 8'h07);
+    
+    @(posedge clk);
+    assert (dut.WRADDR  === 8'd2)                             else $error ("Write pointer should have incremented to 2 %0b", dut.WRADDR);
+    assert (dut.BRAM[2] === 64'hDEAD_BEEF_AA1A_1918, 8'h07)   else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA1A_1918, 8'h07);
+    assert (tvalid === 1'b1 && tlast === 1'b1)                else $error ("Should be last frame %0b %0b", tvalid, tlast);
+    
+    @(posedge clk);
+    assert (dut.control === INSPECT)                          else $error ("Should be in inspect mode %s (%0d)", dut.control.name(), dut.control);
 end
 
 // — Basic Checks —
