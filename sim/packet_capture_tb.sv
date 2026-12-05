@@ -30,14 +30,38 @@ packet_capture dut (.rx_core_clk(clk),
                     .parse_valid(pvalid),
                     .frame_end(fend));
 
+// — Functions & Tasks —
+task automatic stim_beat(
+    input logic [DATA_WIDTH-1:0] data,
+    input logic [BYTE      -1:0] keep,
+    input logic                  last,
+    input logic                  user
+);
+    @(negedge clk);
+    tdata = data;
+    tkeep = keep;
+    tlast = last;
+    tuser = user;
+endtask
+
+// — Signals —
+logic [DATA_WIDTH+BYTE-1:0] expected_words [0:ENTRIES-1];
+
+                    
 // — CLock: 156.25 MHz || period: 6.4ns —                     
 initial begin
     clk              = '0;
     forever #3.2 clk = ~clk;
 end
 
+
 // — Stimulus —
 initial begin
+    // — Initialize expected words —
+    expected_words[0] = {64'h0F0E_0D0C_0B0A_0908, 8'hFF};
+    expected_words[1] = {64'hDEAD_BEEF_AA12_1110, 8'hFF};
+    expected_words[2] = {64'hDEAD_BEEF_AA1A_1918, 8'h07};
+
     // Initialize reset
     rstn   = '0;
     tdata  = '0;
@@ -53,35 +77,29 @@ initial begin
     @(negedge clk);
     rstn = '1;
 
+    // Edge 3
     // Beat 1 w/out tvalid
-    @(negedge clk);
-    tdata = 64'h0706_0504_0302_0100;
-    tkeep =  8'hFF;
-    tlast =  1'b0;
-
-    // Beat 2, assert tvalid
-    @(negedge clk);
-    tvalid = '1;
-    tdata  = 64'h0F0E_0D0C_0B0A_0908;
-    tkeep  =  8'hFF;
-    tlast  =  1'b0;
-
-    // Beat 3
-    @(negedge clk);
-    tdata = 64'hDEAD_BEEF_AA12_1110;
-    tkeep =  8'h07;
-    tlast =  1'b0;
+    stim_beat(64'h0706_0504_0302_0100, 8'hFF, 1'b0, 1'b0);
     
+    // Edge 4. DUT see's on Edge 5 & updates in NBA of edge 5
+    // Beat 2, assert tvalid
+    stim_beat(64'h0F0E_0D0C_0B0A_0908, 8'hFF, 1'b0, 1'b0);
+    tvalid = '1;
+    
+    // Edge 5
+    // Beat 3
+    stim_beat(64'hDEAD_BEEF_AA12_1110, 8'hFF, 1'b0, 1'b0);
+    
+    // Edge 6
     // Beat 4
-    @(negedge clk);
-    tdata  = 64'hDEAD_BEEF_AA1A_1918;
-    tkeep  =  8'h07;
-    tvalid =  1'b1;
-    tlast  =  1'b1;
-
-    @(negedge clk);
+    stim_beat(64'hDEAD_BEEF_AA1A_1918, 8'h07, 1'b1, 1'b0);
+    
+    // Edge 7
+    // Switch to inspect
+    stim_beat(64'd0, 8'd0, 1'b0, 1'b0);
     tvalid = 1'b0;
-    tlast  = 1'b0;
+
+
 
 
 
@@ -108,20 +126,38 @@ initial begin
         assert (dut.WRADDR  === '0 && dut.RDADDR === '0) else $error ("BRAM pointers should be 0 %0b %0b", dut.WRADDR, dut.RDADDR);
         assert (dut.control === CAPTURE)                 else $error ("Control should be capture");
     end
+
+    // Edge 6
+    // — Beat 2 Check (tvalid high) — 
     @(posedge clk);
-    assert (dut.BRAM[0] === {64'h0F0E_0D0C_0B0A_0908, 8'hFF}) else $error ("Bram should contain %h %h", 64'h0F0E_0D0C_0B0A_0908, 8'hFF);
-    
+    assert (dut.BRAM[0] === expected_words[0]) else $error ("Bram should contain %h %h", 64'h0F0E_0D0C_0B0A_0908, 8'hFF);
+
+    // Edge 7
+    // — Beat 3 Check —
     @(posedge clk);
-    assert (dut.WRADDR  === 8'd1)                             else $error ("Write pointer should have incremented to 1 %0b", dut.WRADDR);
-    assert (dut.BRAM[1] === {64'hDEAD_BEEF_AA12_1110, 8'h07}) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA12_1110, 8'h07);
-    
-    @(posedge clk);
-    assert (dut.WRADDR  === 8'd2)                             else $error ("Write pointer should have incremented to 2 %0b", dut.WRADDR);
-    assert (dut.BRAM[2] === 64'hDEAD_BEEF_AA1A_1918, 8'h07)   else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA1A_1918, 8'h07);
+    assert (dut.BRAM[1] === expected_words[1]) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA12_1110, 8'h07);
     assert (tvalid === 1'b1 && tlast === 1'b1)                else $error ("Should be last frame %0b %0b", tvalid, tlast);
-    
+
+    // Edge 8
+    // — Beat 3 Check —
     @(posedge clk);
-    assert (dut.control === INSPECT)                          else $error ("Should be in inspect mode %s (%0d)", dut.control.name(), dut.control);
+    assert (dut.BRAM[2] === expected_words[2]) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA1A_1918, 8'h07);
+
+    // Edge 9
+    // Checks for first INSPECT read
+    @(posedge clk);
+    assert (pvalid === 1'b1 && dout === expected_words[0]) else $error ("DOUT is reading the wrong value %h", dout);
+        
+    // Edge 10
+    // Checks for second INSPECT read
+    @(posedge clk);
+    assert (pvalid === 1'b1 && dout === expected_words[1]) else $error ("DOUT is reading the wrong value %h", dout);
+        
+    // Edge 11
+    // Checks for last INSPECT read
+    @(posedge clk);
+    assert (pvalid === 1'b1 && dout === expected_words[2]) else $error ("DOUT is reading the wrong value %h", dout);
+
 end
 
 // — Basic Checks —

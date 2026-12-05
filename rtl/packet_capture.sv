@@ -27,7 +27,7 @@ module packet_capture(
 
 
 // —— SDP BRAM (RAMB36E2)  256 • 72 ——
-logic [DATA_WIDTH+BYTE-1:0] BRAM [ENTRIES-1:0]; // 64 Data bits + 8 validity bids
+logic [DATA_WIDTH+BYTE-1:0] BRAM [0:ENTRIES-1]; // 64 Data bits + 8 validity bids
 logic                       RDEN;               // Port A Enable (active-High)
 logic                       WREN;               // Port B Enable (active-High)
 //logic                     REGCEA;             // Register enable (active-High) - optional
