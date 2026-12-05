@@ -1,6 +1,6 @@
 # FPGA Market Data Pipeline
 
-**Nasdaq ITCH feed → Message decode → Order book update → Price prediction → Buy/sell decision → Simulated order**
+**Nasdaq ITCH feed → Message decode → Order book update → Price prediction (OBI) → Buy/sell decision → Simulated order**
 
 ## Specs
 
