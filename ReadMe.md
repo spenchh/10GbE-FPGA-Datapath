@@ -5,8 +5,8 @@ Replay market data, estimate the next price, and emit a simulated order
 ## Specs
 
 Board: VCU118 Xilinx Virtex Ultrascale+ 
-Languages: SystemVerilog, C++, Python, Tcl
-Verif: Python-based Cocotb co-simulated with Verilator
+- Languages: SystemVerilog, C++, Python, Tcl
+- Verif: Python-based Cocotb co-simulated with Verilator
 
 
 ## Completed
