@@ -1,6 +1,6 @@
 # FPGA Market Data Pipeline
 
-Replay market data, estimate the next price, and emit a simulated order
+NASDAQ ITCH market data, price estimate, and emit a simulated order
 
 ## Specs
 
