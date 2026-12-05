@@ -45,8 +45,7 @@ task automatic stim_beat(
 endtask
 
 // — Signals —
-logic [DATA_WIDTH+BYTE-1:0] expected_words [0:ENTRIES-1];
-
+logic [DATA_WIDTH+BYTE-1:0] expected_beats [0:ENTRIES-1];
                     
 // — CLock: 156.25 MHz || period: 6.4ns —                     
 initial begin
@@ -57,11 +56,6 @@ end
 
 // — Stimulus —
 initial begin
-    // — Initialize expected words —
-    expected_words[0] = {64'h0F0E_0D0C_0B0A_0908, 8'hFF};
-    expected_words[1] = {64'hDEAD_BEEF_AA12_1110, 8'hFF};
-    expected_words[2] = {64'hDEAD_BEEF_AA1A_1918, 8'h07};
-
     // Initialize reset
     rstn   = '0;
     tdata  = '0;
@@ -72,10 +66,19 @@ initial begin
 
     repeat (2)
         @(posedge clk);
-    
+        
     // Release reset
     @(negedge clk);
     rstn = '1;
+
+    // — Initialize expected words & provide stimulus —
+
+    //===========================
+    // 1: basic capture and read
+    //===========================
+    expected_words[0][0] = {64'h0F0E_0D0C_0B0A_0908, 8'hFF};
+    expected_words[0][1] = {64'hDEAD_BEEF_AA12_1110, 8'hFF};
+    expected_words[0][2] = {64'hDEAD_BEEF_AA1A_1918, 8'h07};
 
     // Edge 3
     // Beat 1 w/out tvalid
@@ -99,6 +102,21 @@ initial begin
     stim_beat(64'd0, 8'd0, 1'b0, 1'b0);
     tvalid = 1'b0;
 
+    //===============================
+    // 2: reset after capturing data
+    //===============================
+    
+    
+    // 3: bad frame followed by good frame
+    
+    // 4: gaps w/tvalid = 0 between beats
+
+    // 5: several frames, waiting for inspection between them
+
+    // 6: Different lengths and final masks (final masks from 01 to FF)
+
+
+
 
 
 
@@ -118,7 +136,7 @@ What to check
 */
 end
 
-// — Checks —
+// — Custom Checks —
 initial begin
     @(posedge clk);
     repeat (4) begin
@@ -130,37 +148,37 @@ initial begin
     // Edge 6
     // — Beat 2 Check (tvalid high) — 
     @(posedge clk);
-    assert (dut.BRAM[0] === expected_words[0]) else $error ("Bram should contain %h %h", 64'h0F0E_0D0C_0B0A_0908, 8'hFF);
+    assert (dut.BRAM[0] === expected_words[0][0]) else $error ("Bram should contain %h %h", 64'h0F0E_0D0C_0B0A_0908, 8'hFF);
 
     // Edge 7
     // — Beat 3 Check —
     @(posedge clk);
-    assert (dut.BRAM[1] === expected_words[1]) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA12_1110, 8'h07);
+    assert (dut.BRAM[1] === expected_words[0][1]) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA12_1110, 8'h07);
     assert (tvalid === 1'b1 && tlast === 1'b1)                else $error ("Should be last frame %0b %0b", tvalid, tlast);
 
     // Edge 8
     // — Beat 3 Check —
     @(posedge clk);
-    assert (dut.BRAM[2] === expected_words[2]) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA1A_1918, 8'h07);
+    assert (dut.BRAM[2] === expected_words[0][2]) else $error ("Bram should contain %h %h", 64'hDEAD_BEEF_AA1A_1918, 8'h07);
 
     // Edge 9
     // Checks for first INSPECT read
     @(posedge clk);
-    assert (pvalid === 1'b1 && dout === expected_words[0]) else $error ("DOUT is reading the wrong value %h", dout);
+    assert (pvalid === 1'b1 && dout === expected_words[0][0]) else $error ("DOUT is reading the wrong value %h", dout);
         
     // Edge 10
     // Checks for second INSPECT read
     @(posedge clk);
-    assert (pvalid === 1'b1 && dout === expected_words[1]) else $error ("DOUT is reading the wrong value %h", dout);
+    assert (pvalid === 1'b1 && dout === expected_words[0][1]) else $error ("DOUT is reading the wrong value %h", dout);
         
     // Edge 11
     // Checks for last INSPECT read
     @(posedge clk);
-    assert (pvalid === 1'b1 && dout === expected_words[2]) else $error ("DOUT is reading the wrong value %h", dout);
+    assert (pvalid === 1'b1 && dout === expected_words[0][2]) else $error ("DOUT is reading the wrong value %h", dout);
 
 end
 
-// — Basic Checks —
+// — Foundational Checks —
 always @(posedge clk) begin
     // — Reset Checks —
     if (!rstn && $past(!rstn)) begin // Check reset values after a previous rising edge with reset asserted

@@ -25,6 +25,7 @@ module packet_capture(
 // untethical to make these all caps
 //====================================
 
+// TODO: Simultaneously read and write
 
 // —— SDP BRAM (RAMB36E2)  256 • 72 ——
 logic [DATA_WIDTH+BYTE-1:0] BRAM [0:ENTRIES-1]; // 64 Data bits + 8 validity bids
