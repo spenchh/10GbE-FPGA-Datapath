@@ -5,6 +5,8 @@ Replay market data, estimate the next price, and emit a simulated order
 ## Specs
 
 Board: VCU118 Xilinx Virtex Ultrascale+ 
+Languages: SystemVerilog, C++, Python, Tcl
+Verif: Python-based Cocotb co-simulated with Verilator
 
 
 ## Completed
@@ -20,8 +22,6 @@ Board: VCU118 Xilinx Virtex Ultrascale+
 3. Match the C++ outputs. Measure latency from the accepted quote to the simulated order, then reduce it while meeting post-route timing.
 4. Add and combine more short-term factors once the first replay works.
 
-## Tests
 
-`make test` runs the decoder and FIFO suites with cocotb and Verilator.
 
 [FPGA field guide](https://github.com/spenchh/hft-guide)
