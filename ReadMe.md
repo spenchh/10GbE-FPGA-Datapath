@@ -11,7 +11,7 @@ NASDAQ ITCH market data, price estimate, and emit a simulated order
 
 ## Completed
 
-- [Frame capture](rtl/packet_capture.sv) — 64-bit AXI4-Stream RX. [SystemVerilog testbench](sim/packet_capture_tb.sv) checks readback, partial beats, and rearming.
+- [Frame capture](rtl/packet_capture.sv) — 64-bit AXI4-Stream RX. [packet capture testbench](sim/packet_capture_tb.sv) checks readback, partial beats, and rearming.
 - [Quote decoder](rtl/market_data_decoder.sv) — synthetic quote payloads. [cocotb test](sim/market_data_decoder_tb.py) checks field extraction, reset, and idle behavior.
 
 ## To do
