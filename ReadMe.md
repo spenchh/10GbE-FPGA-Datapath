@@ -16,11 +16,7 @@ NASDAQ ITCH market data, price estimate, and emit a simulated order
 
 ## To do
 
-1. Write a C++ reference model for one symbol and one factor, such as weighted midprice.
-2. Replay quotes through SystemVerilog. Update quote state, compute the factor, and encode a simulated order using a simple buy/sell rule.
-3. Match the C++ outputs. Measure latency from the accepted quote to the simulated order, then reduce it while meeting post-route timing.
-4. Add and combine more short-term factors once the first replay works.
-
-
-
-[FPGA field guide](https://github.com/spenchh/hft-guide)
+1. Write C++ reference model for one symbol and one factor
+2. Replay quotes through SV. Update quote state, compute factor, and encode simulated order using a simple buy/sell rule
+3. Match C++ outputs. Measure latency from the accepted quote to simulated order and reduce while meeting post-route timing
+4. Add and combine more short-term factors once the first replay works
