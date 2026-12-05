@@ -1,8 +1,13 @@
 # FPGA Market Data Pipeline
 
-Replay market data, estimate the next price, and emit a simulated order. The target is the AMD VCU118. The first milestone uses synthetic quotes. Live 10GbE can come later.
+Replay market data, estimate the next price, and emit a simulated order
 
-## In the repo
+# Specs
+
+Board: VCU118 Xilinx Virtex Ultrascale+ 
+
+
+## Completed
 
 - [Frame capture](rtl/packet_capture.sv) for a 64-bit AXI4-Stream RX interface.
 - [Quote decoder](rtl/market_data_decoder.sv) for synthetic bid and ask updates.
