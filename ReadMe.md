@@ -1,6 +1,6 @@
 # FPGA Market Data Pipeline
 
-NASDAQ ITCH market data, price estimate, and emit a simulated order
+**Nasdaq ITCH feed → Message decode → Order book update → Price prediction → Buy/sell decision → Simulated order**
 
 ## Specs
 
